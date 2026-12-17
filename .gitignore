@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+.venv/
+# Never commit a real data download, or any results made from one
+*.zip
+my-export/
+results/
+.env*

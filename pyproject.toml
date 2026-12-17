@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "followerdiff"
+dynamic = ["version"]
+description = "Offline tools for Instagram's own data download: who doesn't follow back, mutuals, fans, and list comparison. Standard library only."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "ProfileMira" }]
+requires-python = ">=3.9"
+keywords = ["instagram", "data download", "followers", "following", "csv", "json", "offline"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Operating System :: OS Independent",
+    "Environment :: Console",
+    "Topic :: Utilities",
+]
+
+[project.urls]
+Homepage = "https://profilemira.com"
+"Browser version (no install)" = "https://profilemira.com/tools/compare-instagram-follower-lists"
+"Format reference" = "https://profilemira.com/guides/instagram-followers-json-format"
+"Synthetic sample files" = "https://profilemira.com/guides/instagram-export-sample-files"
+
+[project.scripts]
+followerdiff = "followerdiff.cli:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "followerdiff.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]

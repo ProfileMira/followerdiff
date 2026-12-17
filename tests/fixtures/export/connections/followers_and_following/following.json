@@ -1,0 +1,8 @@
+{
+  "relationships_following": [
+    {"title": "sample.ana", "string_list_data": [{"href": "https://www.instagram.com/_u/sample.ana", "timestamp": 1713000000}]},
+    {"title": "demo.dario", "string_list_data": [{"href": "https://www.instagram.com/_u/demo.dario", "timestamp": 1713100000}]},
+    {"title": "test_eve", "string_list_data": [{"href": "https://www.instagram.com/_u/test_eve", "timestamp": 1713200000}]},
+    {"title": "example.fin", "string_list_data": [{"href": "https://www.instagram.com/_u/example.fin", "timestamp": 1713300000}]}
+  ]
+}

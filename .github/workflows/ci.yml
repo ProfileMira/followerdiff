@@ -1,0 +1,104 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# Read-only token. This workflow uses no secrets and never publishes anything.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: tests (Python ${{ matrix.python-version }})
+    # Python 3.9 (end of life) has no build for ubuntu-latest (26.04); test it on 24.04.
+    runs-on: ${{ matrix.python-version == '3.9' && 'ubuntu-24.04' || 'ubuntu-latest' }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        python-version: ["3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15"]
+    steps:
+      # Third-party actions are pinned to full commit SHAs (tag in the comment).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Unit and security tests under the offline guard
+        env:
+          PYTHONPATH: ci/offline_guard
+          FD_GUARD_LOG: ${{ runner.temp }}/guard.log
+        run: python -m unittest discover -s tests -v
+      - name: Fail on any blocked network or process event
+        run: |
+          touch "$RUNNER_TEMP/guard.log"
+          cat "$RUNNER_TEMP/guard.log"
+          ! grep -q '^BLOCKED' "$RUNNER_TEMP/guard.log"
+
+  package:
+    name: build, inspect, scan, install, smoke test
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Build the sdist and wheel
+        env:
+          SOURCE_DATE_EPOCH: "1797465600"
+        run: |
+          python -m pip install --disable-pip-version-check "build==1.2.2.post1"
+          python -m build --outdir dist .
+          sha256sum dist/*
+      - name: Check distribution contents against the tracked files
+        run: python ci/check_dist.py dist
+      - name: Install Gitleaks 8.30.1 (official release, checksum verified)
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -sSfLO https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks_8.30.1_linux_x64.tar.gz" | sha256sum -c -
+          tar -xzf gitleaks_8.30.1_linux_x64.tar.gz gitleaks
+      - name: Secret scan (full history, working tree, built packages)
+        run: |
+          G="$RUNNER_TEMP/gitleaks"
+          "$G" git --redact --no-banner --exit-code 1 .
+          "$G" dir --redact --no-banner --exit-code 1 .
+          mkdir -p "$RUNNER_TEMP/unpacked/sdist" "$RUNNER_TEMP/unpacked/wheel"
+          tar -xzf dist/*.tar.gz -C "$RUNNER_TEMP/unpacked/sdist"
+          python -m zipfile -e dist/*.whl "$RUNNER_TEMP/unpacked/wheel"
+          "$G" dir --redact --no-banner --exit-code 1 "$RUNNER_TEMP/unpacked"
+      - name: Clean install from the wheel, with no package index
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/python" -m pip install --disable-pip-version-check --no-index --no-deps dist/*.whl
+          "$RUNNER_TEMP/venv/bin/python" -m pip show followerdiff
+      - name: Confirm the network is really removed inside the sandbox
+        run: |
+          if sudo unshare --net -- python3 -c "import socket; socket.create_connection(('1.1.1.1', 443), timeout=3)"; then
+            echo "network is still reachable inside unshare" >&2
+            exit 1
+          fi
+      - name: CLI smoke test with no network
+        run: |
+          sudo unshare --net -- sudo -u "$(id -un)" env \
+            PATH="$PATH" HOME="$HOME" \
+            FD="$RUNNER_TEMP/venv/bin/followerdiff" PY="$RUNNER_TEMP/venv/bin/python" \
+            PYTHONPATH="$GITHUB_WORKSPACE/ci/offline_guard" FD_GUARD_LOG="$RUNNER_TEMP/smoke-guard.log" \
+            bash ci/cli_smoke.sh
+          touch "$RUNNER_TEMP/smoke-guard.log"
+          cat "$RUNNER_TEMP/smoke-guard.log"
+          ! grep -q '^BLOCKED' "$RUNNER_TEMP/smoke-guard.log"

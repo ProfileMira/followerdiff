@@ -1,0 +1,6 @@
+username,in_a,in_b,segment
+sample.ana,yes,yes,both
+sample.ben,yes,no,only_a
+demo_cleo,yes,no,only_a
+demo.dario,no,yes,only_b
+test_eve,no,yes,only_b

@@ -1,0 +1,5 @@
+# The source distribution contains exactly these files (plus setuptools metadata).
+include README.md LICENSE CHANGELOG.md CONTRIBUTING.md FORMATS.md SECURITY.md
+recursive-include tests *.py *.json *.html *.csv *.txt
+recursive-include examples *.csv
+global-exclude *.pyc __pycache__ *.zip .env* *.log
