@@ -44,6 +44,37 @@ jobs:
           cat "$RUNNER_TEMP/guard.log"
           ! grep -q '^BLOCKED' "$RUNNER_TEMP/guard.log"
 
+  tests-other-os:
+    name: tests (${{ matrix.os }}, Python 3.13)
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Unit and security tests under the offline guard
+        env:
+          PYTHONPATH: ci/offline_guard
+          FD_GUARD_LOG: ${{ runner.temp }}/guard.log
+        run: python -m unittest discover -s tests -v
+      - name: Fail on any blocked network or process event
+        env:
+          FD_GUARD_LOG: ${{ runner.temp }}/guard.log
+        run: |
+          touch "$FD_GUARD_LOG"
+          cat "$FD_GUARD_LOG"
+          ! grep -q '^BLOCKED' "$FD_GUARD_LOG"
+
   package:
     name: build, inspect, scan, install, smoke test
     needs: tests
@@ -66,6 +97,10 @@ jobs:
           sha256sum dist/*
       - name: Check distribution contents against the tracked files
         run: python ci/check_dist.py dist
+      - name: Static security analysis of the package source (Bandit, medium severity and above)
+        run: |
+          python -m pip install --disable-pip-version-check "bandit==1.9.4"
+          python -m bandit -r src -ll
       - name: Install Gitleaks 8.30.1 (official release, checksum verified)
         run: |
           cd "$RUNNER_TEMP"
@@ -102,3 +137,9 @@ jobs:
           touch "$RUNNER_TEMP/smoke-guard.log"
           cat "$RUNNER_TEMP/smoke-guard.log"
           ! grep -q '^BLOCKED' "$RUNNER_TEMP/smoke-guard.log"
+      - name: Render the demo image from synthetic data and compare it with docs/demo.svg
+        run: |
+          sudo unshare --net -- sudo -u "$(id -un)" env PATH="$PATH" HOME="$HOME" \
+            "$RUNNER_TEMP/venv/bin/python" ci/render_demo.py "$RUNNER_TEMP/venv/bin/followerdiff" "$RUNNER_TEMP/demo.svg"
+          echo "demo.svg base64: $(base64 -w0 "$RUNNER_TEMP/demo.svg")"
+          diff -u docs/demo.svg "$RUNNER_TEMP/demo.svg"

@@ -1,0 +1,45 @@
+name: publish to PyPI
+
+# Runs when a GitHub release is published, and uploads the exact files attached
+# to that release. It uses PyPI Trusted Publishing (OpenID Connect): there is no
+# PyPI API token anywhere. It stays off until the repository variable
+# PYPI_TRUSTED_PUBLISHING is set to "enabled" (see docs/RELEASING.md).
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  pypi:
+    name: upload the release files to PyPI
+    if: vars.PYPI_TRUSTED_PUBLISHING == 'enabled'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: pypi
+      url: https://pypi.org/project/followerdiff/
+    permissions:
+      contents: read
+      id-token: write # short-lived OIDC token for PyPI Trusted Publishing only
+    steps:
+      - name: Download and verify the files attached to this release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          case "$TAG" in v[0-9]*) ;; *) echo "unexpected tag $TAG" >&2; exit 1 ;; esac
+          version="${TAG#v}"
+          mkdir dist
+          cd dist
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" \
+            --pattern '*.tar.gz' --pattern '*.whl' --pattern SHA256SUMS
+          sha256sum -c SHA256SUMS
+          test -f "followerdiff-$version.tar.gz"
+          test -f "followerdiff-$version-py3-none-any.whl"
+          test "$(ls | wc -l)" = 3
+          rm SHA256SUMS
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          packages-dir: dist/

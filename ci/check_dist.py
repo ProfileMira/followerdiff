@@ -66,6 +66,18 @@ def main(dist_dir):
         problems.append("runtime dependencies declared: {}".format(metadata.get_all("Requires-Dist")))
     if metadata.get("Author-email"):
         problems.append("an author e-mail is published in METADATA")
+    if metadata.get("Author") != "ProfileMira":
+        problems.append("Author must be the brand name ProfileMira, got {!r}".format(metadata.get("Author")))
+    if metadata.get("License-Expression") != "MIT":
+        problems.append("License-Expression must be MIT, got {!r}".format(metadata.get("License-Expression")))
+    if "LICENSE" not in (metadata.get_all("License-File") or []):
+        problems.append("LICENSE is not declared as a License-File")
+    if not any(n.endswith(".dist-info/licenses/LICENSE") for n in contents):
+        problems.append("the wheel does not contain LICENSE")
+    for url in metadata.get_all("Project-URL") or []:
+        target = url.split(",", 1)[1].strip()
+        if not target.startswith(("https://github.com/ProfileMira/followerdiff", "https://profilemira.com/")):
+            problems.append("unexpected project URL: " + url)
 
     if problems:
         print("\n".join("PROBLEM: " + p for p in problems))

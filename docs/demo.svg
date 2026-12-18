@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="650" height="366" viewBox="0 0 650 366" role="img" aria-labelledby="title desc">
+<title id="title">followerdiff run on synthetic sample data</title>
+<desc id="desc">Terminal output of followerdiff account and followerdiff compare on the repository's synthetic test files. Rendered automatically by CI.</desc>
+<rect width="650" height="366" rx="10" fill="#0d1117"/>
+<rect width="650" height="34" rx="10" fill="#161b22"/>
+<rect y="24" width="650" height="10" fill="#161b22"/>
+<circle cx="20" cy="17" r="6" fill="#f85149"/><circle cx="40" cy="17" r="6" fill="#d29922"/><circle cx="60" cy="17" r="6" fill="#3fb950"/>
+<text x="325" y="22" fill="#8b949e" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" text-anchor="middle">synthetic data · no network</text>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" xml:space="preserve">
+<text x="22" y="60" fill="#7ee787">$ <tspan fill="#e6edf3">followerdiff account instagram-sample-export.zip</tspan></text>
+<text x="22" y="81" fill="#c9d1d9">Read 2 follower file(s) and 1 following file(s).</text>
+<text x="22" y="102" fill="#c9d1d9">Followers: 4   Following: 4</text>
+<text x="22" y="123" fill="#c9d1d9">Mutuals: 2   Not following you back: 2   Fans (you don't follow back): 2</text>
+<text x="22" y="165" fill="#79c0ff">Not following you back (2):</text>
+<text x="22" y="186" fill="#c9d1d9">  test_eve</text>
+<text x="22" y="207" fill="#c9d1d9">  example.fin</text>
+<text x="22" y="249" fill="#7ee787">$ <tspan fill="#e6edf3">followerdiff compare --a list_a.csv --b list_b.txt</tspan></text>
+<text x="22" y="270" fill="#c9d1d9">List A: 3 usernames (1 duplicates, 0 skipped)</text>
+<text x="22" y="291" fill="#c9d1d9">List B: 3 usernames (0 duplicates, 2 skipped)</text>
+<text x="22" y="312" fill="#c9d1d9">In both: 1 (33.3% of A, 33.3% of B)</text>
+<text x="22" y="333" fill="#c9d1d9">Only in A: 2   Only in B: 2</text>
+</g>
+</svg>

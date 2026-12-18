@@ -1,6 +1,12 @@
 # followerdiff
 
+[![ci](https://github.com/ProfileMira/followerdiff/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ProfileMira/followerdiff/actions/workflows/ci.yml)
+
 **Find who doesn't follow you back on Instagram, from Instagram's own data download, entirely offline.**
+
+![followerdiff account and followerdiff compare run on the repository's synthetic test files](docs/demo.svg)
+
+*The image above is not a mock-up: CI renders it on every run from the real output of `followerdiff` on the synthetic files in [`tests/fixtures/`](tests/fixtures), with the network removed, and fails if it changes.*
 
 `followerdiff` reads the files Instagram gives you when you request your information: `followers_1.json` (plus `followers_2.json`, `followers_3.json`, … for larger accounts) and `following.json`, or the HTML versions. It tells you:
 
@@ -17,7 +23,7 @@ and it compares any two username lists (JSON, HTML, CSV or plain text).
 
 > Prefer not to install anything? The same comparison runs in your browser, with nothing uploaded, at [profilemira.com/tools/compare-instagram-follower-lists](https://profilemira.com/tools/compare-instagram-follower-lists).
 >
-> Want to try it on test data first? Synthetic data-download files, with the expected answers, are at [profilemira.com/guides/instagram-export-sample-files](https://profilemira.com/guides/instagram-export-sample-files).
+> Want to try it on test data first? This repository ships synthetic files in the same layout as Instagram's download: [`tests/fixtures/export/`](tests/fixtures/export) (new JSON shape, split follower files), [`tests/fixtures/legacy/`](tests/fixtures/legacy) (older JSON shape) and [`tests/fixtures/html/`](tests/fixtures/html), with the expected results in [`examples/`](examples). More synthetic samples, with the expected answers, are at [profilemira.com/guides/instagram-export-sample-files](https://profilemira.com/guides/instagram-export-sample-files).
 
 ## 1. Get your data from Instagram
 
@@ -29,16 +35,31 @@ The files sit at `connections/followers_and_following/` inside the ZIP. The full
 
 ## 2. Install
 
+You need Python 3.9 or newer (use a version that still gets security updates). `followerdiff` has no dependencies.
+
+There is no PyPI package yet. Install it from this repository:
+
 ```bash
-pip install followerdiff            # once published to PyPI
-# or, from a copy of this repository:
-pip install .
+# as a command-line tool, in its own isolated environment (recommended)
+pipx install "git+https://github.com/ProfileMira/followerdiff"
+# or
+uv tool install "git+https://github.com/ProfileMira/followerdiff"
+
+# or with pip, inside a virtual environment
+python -m pip install "git+https://github.com/ProfileMira/followerdiff"
 ```
 
-Or run it without installing, from the repository folder:
+Or run it without installing anything, from a copy of the repository:
 
 ```bash
-python -m followerdiff --help      # with src/ on PYTHONPATH
+PYTHONPATH=src python -m followerdiff --help            # macOS, Linux
+$env:PYTHONPATH = "src"; python -m followerdiff --help  # Windows PowerShell
+```
+
+Check that it works on the synthetic files before using your own:
+
+```bash
+followerdiff account tests/fixtures/export
 ```
 
 ## 3. Use it
@@ -117,20 +138,24 @@ print(compare(a, b).both)
 
 Usernames are lower-cased, de-duplicated and checked against Instagram's rules: letters, digits, `.` and `_`, up to 30 characters. Display names such as "Sample Person", and words copied from the Instagram page ("Follow", "Remove"), are skipped and counted.
 
-## Privacy
+## Privacy and offline processing
 
-`followerdiff` never opens a network connection, never asks for an Instagram login and stores nothing. It reads the files you point it at and writes only the CSVs you ask for. Your data download contains personal information about you and the people you follow, so keep it, and any CSVs you create, private.
+- **Nothing leaves your computer.** `followerdiff` never opens a network connection, has no telemetry, never asks for an Instagram login and stores nothing. It reads the files you point it at and writes only the CSVs you ask for.
+- **This is tested, not just promised.** In [CI](.github/workflows/ci.yml), the test suite runs under an [audit-hook guard](ci/offline_guard/sitecustomize.py) that blocks and fails the build on any socket, HTTP, e-mail, browser or subprocess call, and the installed command is smoke-tested inside a Linux network namespace with no network at all.
+- **Your download is personal data** about you and the people you follow. Keep it, and any CSVs you create, private. Don't attach it to an issue: use synthetic files instead (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 
 ## Safety
 
-Data downloads are treated as untrusted files. A ZIP is read in memory and never extracted, each file is capped at 256 MB (512 MB per download), symbolic links in folders are skipped, and nothing in a file is ever executed. See [SECURITY.md](SECURITY.md) to report a problem.
+Data downloads are treated as untrusted files. A ZIP is read in memory and never extracted, each file is capped at 256 MB (512 MB per download), symbolic links in folders are skipped, and nothing in a file is ever executed. Every username written to a CSV matches Instagram's username rules, so no cell can start a spreadsheet formula. See [SECURITY.md](SECURITY.md) to report a problem.
 
 ## Limits
 
 - It works on **your own** data download, or on lists you already have. It does not collect data from Instagram, and it can't see another account's followers.
+- It works with **usernames** and the follow dates the export records. Instagram's export has no follower counts or profile details, so neither does `followerdiff`.
 - A data download is a snapshot. To see who **unfollowed** you, compare two downloads taken at different times (`followerdiff compare --a old/followers_1.json --b new/followers_1.json`).
 - Instagram's export lists accounts as they were when the export was made. Deactivated accounts may still appear.
 - Instagram changes the export format from time to time. If a file isn't read, please open an issue with its structure, with usernames replaced (see [CONTRIBUTING.md](CONTRIBUTING.md)).
+- Tested in CI on CPython 3.9 to 3.15 on Linux, and on Python 3.13 on Windows and macOS. Other interpreters are not tested.
 
 ## About
 

@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 (unreleased)
+## 0.1.0
 
 - `followerdiff account`: followers, following, mutuals, accounts that don't follow back and fans from Instagram's data download (ZIP or folder, JSON or HTML).
 - `followerdiff compare`: compare any two username lists (JSON, HTML, CSV or text), with a segment CSV.

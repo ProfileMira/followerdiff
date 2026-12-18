@@ -1,0 +1,132 @@
+name: release (draft)
+
+# Pushing a branch named release/v<version> builds, verifies and checksums the
+# release files, then creates a DRAFT GitHub release with them attached.
+# A draft is not public and creates no tag. Publishing the draft is a separate,
+# deliberate step (see docs/RELEASING.md); nothing here publishes anything.
+on:
+  push:
+    branches: ["release/v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: build and verify the release files
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Check that the branch, the package version, the changelog and the notes agree
+        id: version
+        run: |
+          version="$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' src/followerdiff/__init__.py)"
+          test -n "$version"
+          test "$GITHUB_REF_NAME" = "release/v$version"
+          grep -q "^## $version\$" CHANGELOG.md
+          test -s "docs/releases/v$version.md"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Build the sdist and wheel
+        env:
+          SOURCE_DATE_EPOCH: "1797465600"
+        run: |
+          python -m pip install --disable-pip-version-check "build==1.2.2.post1"
+          python -m build --outdir dist .
+      - name: Check distribution contents against the tracked files
+        run: python ci/check_dist.py dist
+      - name: Install Gitleaks 8.30.1 (official release, checksum verified)
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -sSfLO https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks_8.30.1_linux_x64.tar.gz" | sha256sum -c -
+          tar -xzf gitleaks_8.30.1_linux_x64.tar.gz gitleaks
+      - name: Secret scan (history, working tree, built packages)
+        run: |
+          G="$RUNNER_TEMP/gitleaks"
+          "$G" git --redact --no-banner --exit-code 1 .
+          "$G" dir --redact --no-banner --exit-code 1 .
+          mkdir -p "$RUNNER_TEMP/unpacked/sdist" "$RUNNER_TEMP/unpacked/wheel"
+          tar -xzf dist/*.tar.gz -C "$RUNNER_TEMP/unpacked/sdist"
+          python -m zipfile -e dist/*.whl "$RUNNER_TEMP/unpacked/wheel"
+          "$G" dir --redact --no-banner --exit-code 1 "$RUNNER_TEMP/unpacked"
+      - name: Clean install from the wheel, with no package index
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/python" -m pip install --disable-pip-version-check --no-index --no-deps dist/*.whl
+      - name: CLI smoke test with no network
+        run: |
+          sudo unshare --net -- sudo -u "$(id -un)" env \
+            PATH="$PATH" HOME="$HOME" \
+            FD="$RUNNER_TEMP/venv/bin/followerdiff" PY="$RUNNER_TEMP/venv/bin/python" \
+            PYTHONPATH="$GITHUB_WORKSPACE/ci/offline_guard" FD_GUARD_LOG="$RUNNER_TEMP/smoke-guard.log" \
+            bash ci/cli_smoke.sh
+          touch "$RUNNER_TEMP/smoke-guard.log"
+          ! grep -q '^BLOCKED' "$RUNNER_TEMP/smoke-guard.log"
+      - name: Write SHA-256 checksums
+        run: |
+          cd dist
+          sha256sum -- *.tar.gz *.whl > SHA256SUMS
+          cat SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-files
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30
+
+  draft:
+    name: create or refresh the draft release
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # create a draft release; drafts are not public
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-files
+          path: dist
+      - name: Create the draft (a published release is never touched)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          tag="v$VERSION"
+          (cd dist && sha256sum -c SHA256SUMS)
+          notes="$RUNNER_TEMP/notes.md"
+          {
+            cat "docs/releases/$tag.md"
+            printf '\n## SHA-256 checksums\n\n```\n'
+            cat dist/SHA256SUMS
+            printf '```\n\nBuilt by [this workflow run](%s/%s/actions/runs/%s) from commit `%s`.\n' \
+              "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" "$GITHUB_SHA"
+          } > "$notes"
+          state="$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft 2>/dev/null || echo none)"
+          if [ "$state" = "false" ]; then
+            echo "$tag is already published; refusing to change it" >&2
+            exit 1
+          fi
+          if [ "$state" = "true" ]; then
+            gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --yes
+          fi
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --draft \
+            --target "$GITHUB_SHA" --title "followerdiff $VERSION" --notes-file "$notes" \
+            dist/*.tar.gz dist/*.whl dist/SHA256SUMS
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft,tagName,assets \
+            --jq '{isDraft, tagName, assets: [.assets[].name]}'
