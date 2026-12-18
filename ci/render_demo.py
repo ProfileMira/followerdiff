@@ -57,7 +57,7 @@ def main(exe, target):
         '<circle cx="60" cy="17" r="6" fill="#3fb950"/>',
         '<text x="{}" y="22" fill="#8b949e" font-family="{}" font-size="12" text-anchor="middle">'
         "synthetic data · no network</text>".format(width // 2, FONT),
-        '<g font-family="{}" font-size="{}" xml:space="preserve">'.format(FONT, SIZE),
+        '<g font-family="{}" font-size="{}" xml:space="preserve" style="white-space:pre">'.format(FONT, SIZE),
     ]
     y = BAR + PAD + 4
     for line in lines:

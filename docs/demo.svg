@@ -6,7 +6,7 @@
 <rect y="24" width="650" height="10" fill="#161b22"/>
 <circle cx="20" cy="17" r="6" fill="#f85149"/><circle cx="40" cy="17" r="6" fill="#d29922"/><circle cx="60" cy="17" r="6" fill="#3fb950"/>
 <text x="325" y="22" fill="#8b949e" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" text-anchor="middle">synthetic data · no network</text>
-<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" xml:space="preserve">
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" xml:space="preserve" style="white-space:pre">
 <text x="22" y="60" fill="#7ee787">$ <tspan fill="#e6edf3">followerdiff account instagram-sample-export.zip</tspan></text>
 <text x="22" y="81" fill="#c9d1d9">Read 2 follower file(s) and 1 following file(s).</text>
 <text x="22" y="102" fill="#c9d1d9">Followers: 4   Following: 4</text>
