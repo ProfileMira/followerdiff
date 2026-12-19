@@ -1,6 +1,6 @@
 """followerdiff: offline tools for Instagram's own data download."""
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 from .core import (  # noqa: E402
     Account,

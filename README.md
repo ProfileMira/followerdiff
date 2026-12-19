@@ -37,16 +37,22 @@ The files sit at `connections/followers_and_following/` inside the ZIP. The full
 
 You need Python 3.9 or newer (use a version that still gets security updates). `followerdiff` has no dependencies.
 
-There is no PyPI package yet. Install it from this repository:
+From [PyPI](https://pypi.org/project/followerdiff/):
 
 ```bash
-# as a command-line tool, in its own isolated environment (recommended)
-pipx install "git+https://github.com/ProfileMira/followerdiff"
+pipx install followerdiff            # recommended: an isolated command-line install
 # or
-uv tool install "git+https://github.com/ProfileMira/followerdiff"
+uv tool install followerdiff
+# or, inside a virtual environment
+python -m pip install followerdiff
+```
 
-# or with pip, inside a virtual environment
-python -m pip install "git+https://github.com/ProfileMira/followerdiff"
+Release files are uploaded to PyPI by GitHub Actions with [Trusted Publishing](https://docs.pypi.org/trusted-publishers/) (no stored API token). The same files, with `SHA256SUMS`, are attached to each [GitHub release](https://github.com/ProfileMira/followerdiff/releases).
+
+To install the latest development version instead:
+
+```bash
+pipx install "git+https://github.com/ProfileMira/followerdiff"
 ```
 
 Or run it without installing anything, from a copy of the repository:

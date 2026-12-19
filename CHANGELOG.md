@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.1
+
+- First release published to PyPI (`pip install followerdiff`), uploaded from GitHub Actions with Trusted Publishing.
+- No changes to the tool's code or behaviour since 0.1.0.
+- README: PyPI installation, a demo image rendered by CI from synthetic data, how the offline guarantee is tested, limits and tested platforms.
+- CI: Windows and macOS test runs, Bandit static analysis, stricter package-metadata checks, draft-release and PyPI workflows.
+
 ## 0.1.0
 
 - `followerdiff account`: followers, following, mutuals, accounts that don't follow back and fans from Instagram's data download (ZIP or folder, JSON or HTML).
