@@ -39,6 +39,15 @@ jobs:
           grep -q "^## $version\$" CHANGELOG.md
           test -s "docs/releases/v$version.md"
           echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Report whether PyPI publishing is enabled for this repository
+        env:
+          PYPI_FLAG: ${{ vars.PYPI_TRUSTED_PUBLISHING }}
+        run: |
+          if [ "$PYPI_FLAG" = "enabled" ]; then
+            echo "PyPI publishing: enabled (pypi.yml will upload when this release is published)"
+          else
+            echo "::warning::PyPI publishing: NOT enabled (PYPI_TRUSTED_PUBLISHING is not visible to this workflow)"
+          fi
       - name: Build the sdist and wheel
         env:
           SOURCE_DATE_EPOCH: "1797465600"

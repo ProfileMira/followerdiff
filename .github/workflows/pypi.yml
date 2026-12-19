@@ -4,9 +4,11 @@ name: publish to PyPI
 # to that release. It uses PyPI Trusted Publishing (OpenID Connect): there is no
 # PyPI API token anywhere. It stays off until the repository variable
 # PYPI_TRUSTED_PUBLISHING is set to "enabled" (see docs/RELEASING.md).
+# "edited" lets a maintainer retry after fixing the PyPI configuration by editing
+# the published release; files already on PyPI are skipped, never replaced.
 on:
   release:
-    types: [published]
+    types: [published, edited]
 
 permissions:
   contents: read
@@ -14,7 +16,9 @@ permissions:
 jobs:
   pypi:
     name: upload the release files to PyPI
-    if: vars.PYPI_TRUSTED_PUBLISHING == 'enabled'
+    if: >-
+      vars.PYPI_TRUSTED_PUBLISHING == 'enabled' &&
+      !github.event.release.draft && !github.event.release.prerelease
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:
@@ -43,3 +47,4 @@ jobs:
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
         with:
           packages-dir: dist/
+          skip-existing: true

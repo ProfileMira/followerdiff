@@ -37,4 +37,6 @@ It is **off** until both of these are done:
    owner `ProfileMira`, repository `followerdiff`, workflow `pypi.yml`, environment `pypi`.
 2. In this repository, the Actions variable `PYPI_TRUSTED_PUBLISHING` is set to `enabled`.
 
-The `pypi` environment only accepts deployments from `v*` tags.
+The `pypi` environment only accepts deployments from `v*` tags. The draft-release run reports whether the variable is visible.
+
+If an upload fails because of the PyPI configuration, fix it and then edit the published release (for example, its notes): the workflow runs again and skips files that are already on PyPI.
